@@ -1,0 +1,6 @@
+{
+  "name": "UE 5.8.4 · AETHERPHYS 5D Studio",
+  "description": "3D game creation engine with 5D wave-particle physics, thermodynamic shaders, Blueprints, GitHub gods-eye-view7 live seeding, and playable GTA-style open world.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

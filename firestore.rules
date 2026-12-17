@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidWorldProject(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.seed is string && data.seed.size() >= 1 && data.seed.size() <= 80 &&
+        data.ambientTempC is number && data.ambientTempC >= -100 && data.ambientTempC <= 200 &&
+        data.actorCount is int && data.actorCount >= 0 && data.actorCount <= 120 &&
+        data.actors is list && data.actors.size() <= 120 &&
+        (data.actors.size() == 0 || data.actors[0] is map) &&
+        (!('sourceRepoPath' in data) || (data.sourceRepoPath is string && data.sourceRepoPath.size() <= 240)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomPrefab(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.prefabKey is string && data.prefabKey.size() >= 1 && data.prefabKey.size() <= 80 && data.prefabKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.shape is string && data.shape in ['BOX', 'SPHERE', 'CYLINDER', 'VEHICLE', 'BUILDING', 'PYLON'] &&
+        data.dimensions is map &&
+        data.dimensions.keys().hasAll(['x', 'y', 'z']) &&
+        data.dimensions.keys().hasOnly(['x', 'y', 'z']) &&
+        data.dimensions.x is number && data.dimensions.x > 0 && data.dimensions.x <= 200 &&
+        data.dimensions.y is number && data.dimensions.y > 0 && data.dimensions.y <= 200 &&
+        data.dimensions.z is number && data.dimensions.z > 0 && data.dimensions.z <= 200 &&
+        data.colorHex is int && data.colorHex >= 0 && data.colorHex <= 16777215 &&
+        data.massKg is number && data.massKg >= 0 && data.massKg <= 1000000 &&
+        data.isStatic is bool &&
+        data.materialKey is string && data.materialKey.size() >= 1 && data.materialKey.size() <= 40 &&
+        data.components is list && data.components.size() <= 10 &&
+        (data.components.size() == 0 || data.components[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBlueprintRule(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.triggerType is string && data.triggerType in ['TEMP_ABOVE', 'TEMP_BELOW', 'STATE_IS_WAVE', 'STATE_IS_PARTICLE', 'HIGH_IRRADIANCE', 'VELOCITY_ABOVE', 'PLAYER_PROXIMITY'] &&
+        data.threshold is number && data.threshold >= -500 && data.threshold <= 10000 &&
+        data.actionType is string && data.actionType in ['SET_STATE_WAVE', 'SET_STATE_PARTICLE', 'APPLY_UPWARD_IMPULSE', 'COOL_DOWN', 'HEAT_UP', 'PULSE_WAVELENGTH'] &&
+        data.enabled is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /worlds/{worldId} ---
+    match /worlds/{worldId} {
+      allow get: if isSignedIn() && isValidId(worldId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(worldId) &&
+        incoming().keys().hasAll(['ownerId', 'name', 'seed', 'ambientTempC', 'actorCount', 'actors', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'name', 'seed', 'ambientTempC', 'actorCount', 'actors', 'sourceRepoPath', 'createdAt', 'updatedAt']) &&
+        isValidWorldProject(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(worldId) &&
+        isValidWorldProject(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'seed', 'ambientTempC', 'actorCount', 'actors', 'sourceRepoPath', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(worldId) && isOwner(existing().ownerId);
+    }
+
+    // --- Collection: /prefabs/{prefabId} ---
+    match /prefabs/{prefabId} {
+      allow get: if isSignedIn() && isValidId(prefabId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(prefabId) &&
+        incoming().keys().hasAll(['ownerId', 'prefabKey', 'name', 'shape', 'dimensions', 'colorHex', 'massKg', 'isStatic', 'materialKey', 'components', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'prefabKey', 'name', 'shape', 'dimensions', 'colorHex', 'massKg', 'isStatic', 'materialKey', 'components', 'createdAt', 'updatedAt']) &&
+        isValidCustomPrefab(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(prefabId) &&
+        isValidCustomPrefab(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shape', 'dimensions', 'colorHex', 'massKg', 'isStatic', 'materialKey', 'components', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(prefabId) && isOwner(existing().ownerId);
+    }
+
+    // --- Collection: /blueprints/{ruleId} ---
+    match /blueprints/{ruleId} {
+      allow get: if isSignedIn() && isValidId(ruleId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(ruleId) &&
+        incoming().keys().hasAll(['ownerId', 'name', 'triggerType', 'threshold', 'actionType', 'enabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'name', 'triggerType', 'threshold', 'actionType', 'enabled', 'createdAt', 'updatedAt']) &&
+        isValidBlueprintRule(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(ruleId) &&
+        isValidBlueprintRule(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'threshold', 'actionType', 'enabled', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(ruleId) && isOwner(existing().ownerId);
+    }
+  }
+}

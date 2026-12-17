@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "WorldProject": {
+      "title": "WorldProject",
+      "description": "A saved 3D world configuration created in AetherPhys 5D Studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ambientTempC": {
+          "type": "number"
+        },
+        "actorCount": {
+          "type": "integer"
+        },
+        "actors": {
+          "type": "array",
+          "description": "Bounded list (max 120) of serialized 3D actor maps."
+        },
+        "sourceRepoPath": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "seed", "ambientTempC", "actorCount", "actors", "createdAt", "updatedAt"]
+    },
+    "CustomPrefab": {
+      "title": "CustomPrefab",
+      "description": "A reusable Unity-style Prefab template saved by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "prefabKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shape": {
+          "type": "string",
+          "enum": ["BOX", "SPHERE", "CYLINDER", "VEHICLE", "BUILDING", "PYLON"]
+        },
+        "dimensions": {
+          "type": "object"
+        },
+        "colorHex": {
+          "type": "integer"
+        },
+        "massKg": {
+          "type": "number"
+        },
+        "isStatic": {
+          "type": "boolean"
+        },
+        "materialKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "components": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "prefabKey", "name", "shape", "dimensions", "colorHex", "massKg", "isStatic", "materialKey", "components", "createdAt", "updatedAt"]
+    },
+    "BlueprintRule": {
+      "title": "BlueprintRule",
+      "description": "A reactive Unreal-style Blueprint rule binding 5D physics/thermodynamic triggers to actions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "triggerType": {
+          "type": "string",
+          "enum": ["TEMP_ABOVE", "TEMP_BELOW", "STATE_IS_WAVE", "STATE_IS_PARTICLE", "HIGH_IRRADIANCE", "VELOCITY_ABOVE", "PLAYER_PROXIMITY"]
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["SET_STATE_WAVE", "SET_STATE_PARTICLE", "APPLY_UPWARD_IMPULSE", "COOL_DOWN", "HEAT_UP", "PULSE_WAVELENGTH"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "triggerType", "threshold", "actionType", "enabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/worlds/{worldId}": {
+      "schema": { "$ref": "#/entities/WorldProject" },
+      "description": "User-owned 3D world configurations persisted in Firestore."
+    },
+    "/prefabs/{prefabId}": {
+      "schema": { "$ref": "#/entities/CustomPrefab" },
+      "description": "User-owned reusable 3D Prefab templates."
+    },
+    "/blueprints/{ruleId}": {
+      "schema": { "$ref": "#/entities/BlueprintRule" },
+      "description": "User-owned reactive Aether Blueprint rules."
+    }
+  }
+}
