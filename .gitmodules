@@ -1,3 +1,6 @@
 [submodule "libs/cesium-unreal"]
 	path = libs/cesium-unreal
 	url = https://github.com/reportshadronl-collab/cesium-unreal1.git
+[submodule "libs/gods-eye-view"]
+	path = libs/gods-eye-view
+	url = https://github.com/reportshadronl-collab/gods-eye-view7.git
