@@ -7,3 +7,6 @@
 [submodule "libs/JoltPhysics"]
 	path = libs/JoltPhysics
 	url = https://github.com/reportshadronl-collab/JoltPhysics1.git
+[submodule "libs/blosm"]
+	path = libs/blosm
+	url = https://github.com/reportshadronl-collab/blosm1.git
