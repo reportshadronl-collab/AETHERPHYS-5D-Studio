@@ -1,0 +1,3 @@
+[submodule "libs/cesium-unreal"]
+	path = libs/cesium-unreal
+	url = https://github.com/reportshadronl-collab/cesium-unreal1.git
